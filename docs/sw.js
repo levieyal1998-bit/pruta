@@ -1,5 +1,5 @@
 // Network first, so updates arrive at once; the cache only opens the app without a connection.
-const NAME = 'pruta-v3'
+const NAME = 'pruta-v4'
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch', (e) => {

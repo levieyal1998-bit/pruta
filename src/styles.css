@@ -198,6 +198,24 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .toast { background: var(--ink); color: var(--paper); padding: 11px 18px; border-radius: 14px; font-weight: 600; animation: pop .18s; }
 @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
 
+/* opening */
+.intro { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 26px; background: var(--paper); overflow: hidden; transition: background-color .42s; }
+.in-coin { position: relative; width: min(74vw, 310px); aspect-ratio: 1; transition: transform .5s cubic-bezier(.5, 0, .15, 1); }
+.in-coin svg { width: 100%; height: 100%; overflow: visible; }
+.in-coin line { stroke-width: 13; stroke-linecap: round; stroke-dasharray: 1 2; opacity: 0; animation: ridge .42s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes ridge { from { stroke-dashoffset: 1; opacity: 0; } 25% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+.in-roll { position: absolute; inset: 21.1%; animation: roll .95s cubic-bezier(.2, .75, .25, 1.04) both; }
+.in-face { width: 100%; height: 100%; border-radius: 50%; background: var(--blue); color: #fff; display: grid; place-items: center; animation: spin .95s cubic-bezier(.2, .75, .25, 1.04) both; }
+.in-face strong { font: 700 clamp(32px, 10vw, 42px)/1 var(--display); transition: opacity .15s; }
+@keyframes roll { from { transform: translateX(75vw); } }
+@keyframes spin { from { transform: rotate(420deg); } }
+.intro p { font: 700 clamp(21px, 6.3vw, 27px)/1.3 var(--display); padding: 0 20px; text-align: center; text-wrap: balance; animation: line .45s 1.3s both; transition: opacity .15s; }
+@keyframes line { from { opacity: 0; transform: translateY(10px); } }
+.leaving { background: transparent; pointer-events: none; }
+.leaving p { animation: none; opacity: 0; }
+.leaving .in-face strong { opacity: 0; }
+.leaving svg { opacity: 0; transition: opacity .3s; }
+
 /* Entry sheet: keypad and save button always stay fully visible. Only the category grid gives way. */
 .entry { --disc: 40px; --key: 50px; --gap: 12px; }
 .entry .sheet-in { display: flex; flex-direction: column; gap: var(--gap); max-height: inherit; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
@@ -217,4 +235,4 @@ input::placeholder { color: var(--muted); opacity: 1; }
 @media (max-height: 880px) { .entry { --disc: 34px; --key: 46px; --gap: 9px; } .entry .sheet-head { margin-bottom: -6px; } }
 @media (max-height: 740px) { .entry { --disc: 27px; --key: 40px; --gap: 5px; } .entry .cat-grid svg { width: 16px; height: 16px; } .entry .cat-grid button { padding: 3px 0; gap: 1px; } .entry .amount { font-size: 38px; } .entry .amount.xlong { font-size: 30px; } .entry .amount-row { min-height: 48px; } .entry .primary, .entry .danger { min-height: 46px; } }
 @media (max-width: 350px) { .entry .pill { padding: 0 10px; } }
-@media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .in-coin line { opacity: 1; } *, ::backdrop { animation: none !important; transition: none !important; } }

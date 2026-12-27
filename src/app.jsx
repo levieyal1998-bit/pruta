@@ -4,6 +4,7 @@ import { signal } from '@preact/signals'
 import { House, List, Target, BookOpen, Plus, ChevronRight, ChevronLeft, Lock, Delete, Check, Trash2, Settings, CloudOff, UserPlus, Pencil, Clock, PiggyBank, GraduationCap, Landmark, ChartLine, Percent, ShieldAlert } from 'lucide-preact'
 import * as S from './store.js'
 import { CATS, CatIcon, catName, catColor, Disc, Money, shekel, Sheet, Seg, Bar, Coin, Field, digits } from './ui.jsx'
+import { Intro, TAGLINE } from './intro.jsx'
 import { LESSONS, CHECKED } from './lessons.jsx'
 
 const tab = signal('home')
@@ -41,7 +42,7 @@ function Auth() {
   return (
     <main class="auth">
       <div class="auth-coin"><Coin days={30} today={30} byDay={AUTH_DAYS} dayCats={AUTH_CATS}><strong class="wordmark">פרוטה</strong></Coin></div>
-      <h1>{mode === 'in' ? 'הכסף של שניכם, במקום אחד' : 'פותחים חשבון'}</h1>
+      <h1>{mode === 'in' ? TAGLINE : 'פותחים חשבון'}</h1>
       <form onSubmit={submit} key={mode}>
         {mode === 'join' && <>
           <Field label="קוד הזמנה" name="code" defaultValue={invited} required autocapitalize="characters" autocomplete="off" dir="ltr" />
@@ -475,5 +476,5 @@ const checkVersion = async () => {
 document.addEventListener('visibilitychange', checkVersion)
 checkVersion()
 
-render(<App />, document.getElementById('app'))
+render(<><App /><Intro /></>, document.getElementById('app'))
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js')
