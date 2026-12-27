@@ -40,7 +40,7 @@ export const Money = ({ n, exact, sign, class: c = '' }) => (
   </span>
 )
 
-export function Sheet({ title, onClose, children, tall }) {
+export function Sheet({ title, onClose, children, tall, entry }) {
   const ref = useRef()
   useEffect(() => {
     const d = ref.current
@@ -49,7 +49,7 @@ export function Sheet({ title, onClose, children, tall }) {
     return () => { document.documentElement.classList.remove('locked') }
   }, [])
   return (
-    <dialog ref={ref} class={'sheet' + (tall ? ' tall' : '')} aria-label={title}
+    <dialog ref={ref} class={'sheet' + (tall ? ' tall' : '') + (entry ? ' entry' : '')} aria-label={title}
       onCancel={(e) => { e.preventDefault(); onClose() }}
       onClick={(e) => { if (e.target === ref.current) onClose() }}>
       <div class="sheet-in">

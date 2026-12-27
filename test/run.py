@@ -75,7 +75,7 @@ with sync_playwright() as p:
     # private stays private
     g.click('.tabs button:has-text("תנועות")'); assert 'הפתעה' not in g.inner_text('main'); a.click('.tabs button:has-text("תנועות")'); assert 'הפתעה' in a.inner_text('main'); shot(a,'list')
     # edit + delete
-    a.click('.txs button:has-text("חלב ולחם")'); a.wait_for_selector('.pad'); shot(a,'edit'); a.click('.pad button[aria-label="מחיקת ספרה"]'); a.click('.actions .primary'); a.wait_for_timeout(300); assert db['transactions'][-1]['amount']==4
+    a.click('.txs button:has-text("חלב ולחם")'); a.wait_for_selector('.pad'); shot(a,'edit'); a.click('.erase'); a.click('.actions .primary'); a.wait_for_timeout(300); assert db['transactions'][-1]['amount']==4
     a.click('.txs button:has-text("חלב ולחם")'); a.click('.danger'); a.click('.danger'); a.wait_for_timeout(300); assert len(db['transactions'])==before
     # offline
     cb.set_offline(True); cb.unroute('**/*.supabase.co/**'); g.click('.add'); g.click('.pad button:text-is("9")'); g.click('.cat-grid button:has-text("מתנות")'); g.click('.actions .primary'); g.wait_for_timeout(2500); shot(g,'offline')
@@ -100,4 +100,22 @@ with sync_playwright() as p:
         if x['category']=='total': x['amount']=128000
     a.click('.sheet .icon-btn'); a.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); a.click('.tabs button:has-text("בית")'); a.wait_for_timeout(3500); shot(a,'wide')
     print('big widths', a.evaluate("[document.querySelector('.big').getBoundingClientRect().width, document.querySelector('.coin').getBoundingClientRect().width*.577, ...[...document.querySelectorAll('.flow div')].map(e=>e.scrollWidth-e.clientWidth)]"))
+    # every phone size, with real iPhone safe areas: nothing in the sheet may be covered or cut
+    J='''()=>{const bad=[];const vis=e=>{const r=e.getBoundingClientRect();for(const [x,y] of [[r.left+r.width/2,r.top+3],[r.left+r.width/2,r.bottom-3]]){const h=document.elementFromPoint(x,y);if(!h||!(e===h||e.contains(h)))return false}return r.bottom<=innerHeight};
+      for(const e of document.querySelectorAll('.entry .pad button,.entry .actions button,.entry .when > *,.entry .erase,.entry .seg button,.entry .sheet-head button'))if(!vis(e))bad.push(e.getAttribute('aria-label')||e.textContent);
+      const g=document.querySelector('.entry .cat-grid');return {bad,gridCut:g.scrollHeight-g.clientHeight,side:document.querySelector('.sheet').scrollWidth-document.querySelector('.sheet').clientWidth,amt:document.querySelector('.amount').scrollWidth-document.querySelector('.amount').clientWidth}}'''
+    cdp=ca.new_cdp_session(a)
+    if a.locator('.sheet').count(): a.click('.sheet .icon-btn')
+    for w,h,top,bot in ((320,568,20,0),(375,667,20,0),(375,812,50,34),(390,844,47,34),(393,852,59,34),(395,859,59,34),(402,874,62,34),(430,932,59,34),(440,956,62,34),(360,740,24,0),(390,664,0,0)):
+        a.set_viewport_size({'width':w,'height':h}); cdp.send('Emulation.setSafeAreaInsetsOverride',{'insets':{'top':top,'bottom':bot}})
+        a.click('.add'); a.wait_for_selector('.pad')
+        for k in '5111111': a.click(f'.pad button:text-is("{k}")')
+        a.click('.pad button:text-is(".")'); a.click('.pad button:text-is("5")'); a.click('.pad button:text-is("0")'); a.wait_for_timeout(300)
+        print(w,h,a.evaluate(J))
+        if (w,h) in ((395,859),(375,667),(320,568)): shot(a,f'fix{w}')
+        a.click('.pad button[aria-label="מחיקת ספרה"]'); assert a.inner_text('.amount').replace('\n','').endswith('.5'), a.inner_text('.amount')
+        e=a.locator('.erase').bounding_box(); a.mouse.move(e['x']+20,e['y']+20); a.mouse.down(); a.wait_for_timeout(1400); a.mouse.up(); assert a.locator('.erase').count()==0,'hold'
+        a.click('.sheet .icon-btn')
+        for sh in ('settings',):
+            a.click('.top .icon-btn'); a.wait_for_timeout(260); r=a.evaluate("document.querySelector('.sheet').getBoundingClientRect().top"); assert r>=top,(w,h,r); a.click('.sheet .icon-btn')
 print('errors',errs)

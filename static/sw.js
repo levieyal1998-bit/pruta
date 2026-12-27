@@ -1,5 +1,5 @@
 // Network first, so updates arrive at once; the cache only opens the app without a connection.
-const NAME = 'pruta-v2'
+const NAME = 'pruta-v3'
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch', (e) => {
@@ -7,7 +7,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const cache = await caches.open(NAME)
     try {
-      const r = await fetch(e.request)
+      const r = await fetch(e.request, e.request.mode === 'navigate' ? undefined : { cache: 'no-cache' })
       if (r.ok) cache.put(e.request, r.clone())
       return r
     } catch (err) {

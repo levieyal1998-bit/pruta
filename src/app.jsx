@@ -1,5 +1,5 @@
 import { render } from 'preact'
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { House, List, Target, BookOpen, Plus, ChevronRight, ChevronLeft, Lock, Delete, Check, Trash2, Settings, CloudOff, UserPlus, Pencil, Clock, PiggyBank, GraduationCap, Landmark, ChartLine, Percent, ShieldAlert } from 'lucide-preact'
 import * as S from './store.js'
@@ -305,6 +305,16 @@ function TxSheet({ t }) {
     }
     addEventListener('keydown', f); return () => removeEventListener('keydown', f)
   }, [])
+  // hold to keep deleting; a plain tap removes one digit
+  const hold = useRef()
+  const stop = () => { clearTimeout(hold.current); hold.current = null }
+  useEffect(() => stop, [])
+  const erase = {
+    onPointerDown: () => { press('del'); stop(); const again = (ms) => (hold.current = setTimeout(() => { press('del'); again(70) }, ms)); again(450) },
+    onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
+    onClick: (e) => { if (e.detail === 0) press('del') },
+    onContextMenu: (e) => e.preventDefault(),
+  }
   const y = new Date(); y.setDate(y.getDate() - 1); const yest = S.iso(y)
   const [ip, dp] = raw.split('.')
   const save = async () => {
@@ -314,12 +324,15 @@ function TxSheet({ t }) {
     if (await S.editTx(t.id, v)) { close(); S.say('התנועה עודכנה') } else setBusy(false)
   }
   const del = async () => { if (!sure) return setSure(true); setBusy(true); if (await S.removeTx(t)) { close(); S.say('התנועה נמחקה') } else setBusy(false) }
-  return <Sheet title={t ? 'עריכת תנועה' : 'תנועה חדשה'} onClose={close} tall>
+  return <Sheet title={t ? 'עריכת תנועה' : 'תנועה חדשה'} onClose={close} entry>
     <div class="tx-opts">
       <Seg label="סוג" value={kind} onChange={(k) => { setKind(k); setCat(null) }} options={[['expense', 'הוצאה'], ['income', 'הכנסה']]} />
       {mine && <Seg label="למי זה שייך" value={priv ? 'mine' : 'shared'} onChange={(v) => setPriv(v === 'mine')} options={[['shared', 'שלנו'], ['mine', 'רק שלי']]} />}
     </div>
-    <p class={'amount' + (raw ? '' : ' zero')} dir="ltr" aria-live="polite"><span class="cur">₪</span>{raw ? Number(ip || 0).toLocaleString('en-US') : '0'}{dp != null && '.' + dp}</p>
+    <div class="amount-row">
+      <p class={'amount' + (raw ? '' : ' zero') + (raw.length > 8 ? ' xlong' : raw.length > 6 ? ' long' : '')} dir="ltr" aria-live="polite"><span class="cur">₪</span>{raw ? Number(ip || 0).toLocaleString('en-US') : '0'}{dp != null && '.' + dp}</p>
+      {raw && <button class="erase" aria-label="מחיקת ספרה אחרונה" {...erase}><Delete size={26} strokeWidth={1.7} /></button>}
+    </div>
     <div class="cat-grid" role="group" aria-label="קטגוריה">{CATS[kind].map(([k, name]) =>
       <button key={k} style={{ '--c': catColor(k) }} aria-pressed={cat === k} onClick={() => setCat(k)}><CatIcon k={k} size={22} /><span>{name}</span></button>)}</div>
     <div class="when">
@@ -330,7 +343,7 @@ function TxSheet({ t }) {
       <input class="note" placeholder="הערה" aria-label="הערה" maxLength={200} value={note} onInput={(e) => setNote(e.currentTarget.value)} />
     </div>
     <div class="pad" dir="ltr">{['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map((k) =>
-      <button key={k} onClick={() => press(k)} aria-label={k === 'del' ? 'מחיקת ספרה' : k === '.' ? 'נקודה' : k}>{k === 'del' ? <Delete size={24} strokeWidth={1.5} /> : k}</button>)}</div>
+      <button key={k} {...(k === 'del' ? erase : { onClick: () => press(k) })} aria-label={k === 'del' ? 'מחיקת ספרה' : k === '.' ? 'נקודה' : k}>{k === 'del' ? <Delete size={24} strokeWidth={1.5} /> : k}</button>)}</div>
     <div class="actions">
       {t && <button class={'danger' + (sure ? ' sure' : '')} disabled={busy} onClick={del}><Trash2 size={18} strokeWidth={1.6} />{sure ? 'ללחוץ שוב למחיקה' : 'מחיקה'}</button>}
       <button class="primary" disabled={!amount || !cat || busy} onClick={save}>{!amount ? 'כמה?' : !cat ? 'על מה?' : t ? 'שמירה' : 'הוספה'}</button>
@@ -441,6 +454,26 @@ function App() {
   </>
 }
 const Toast = () => <div class="toast-wrap" role="status">{S.toast.value && <p class="toast">{S.toast.value.text}</p>}</div>
+
+/* keep sheets above the on-screen keyboard */
+const vv = window.visualViewport
+if (vv) {
+  const fit = () => {
+    const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)), root = document.documentElement
+    root.classList.toggle('kb', innerHeight - vv.height > 140)
+    root.style.setProperty('--kb', kb + 'px')
+    root.style.setProperty('--vh', Math.round(vv.height) + 'px')
+  }
+  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit()
+}
+
+/* an app opened from the home screen stays alive for days: pick up a new version when it is reopened */
+const checkVersion = async () => {
+  if (document.hidden || sheet.value || location.protocol !== 'https:') return
+  try { const v = (await (await fetch('./version.json', { cache: 'no-store' })).json()).v; if (v !== __VERSION__ && !sheet.value && sessionStorage.getItem('v') !== v) { sessionStorage.setItem('v', v); location.reload() } } catch {}
+}
+document.addEventListener('visibilitychange', checkVersion)
+checkVersion()
 
 render(<App />, document.getElementById('app'))
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js')

@@ -17,6 +17,7 @@ html.locked { overflow: hidden; }
 body { min-height: 100dvh; }
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: start; touch-action: manipulation; }
+button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 button:disabled { cursor: default; opacity: .45; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 6px; }
 ul, ol { list-style: none; padding: 0; }
@@ -144,7 +145,7 @@ h3 { font-size: 16px; font-weight: 600; }
 .tabs .add:focus-visible { outline-color: var(--ink); }
 .tabs .add:active { transform: scale(.95); }
 
-.sheet { border: 0; padding: 0; background: var(--sheet); color: inherit; width: 100%; max-width: 480px; margin: auto auto 0; max-height: 94dvh; border-radius: 22px 22px 0 0; overscroll-behavior: contain; animation: up .24s cubic-bezier(.2, .8, .2, 1); }
+.sheet { border: 0; padding: 0; background: var(--sheet); color: inherit; width: 100%; max-width: 480px; margin: auto auto 0; max-height: calc(var(--vh, 100dvh) - env(safe-area-inset-top) - 12px); margin-bottom: var(--kb, 0px); border-radius: 22px 22px 0 0; overscroll-behavior: contain; animation: up .24s cubic-bezier(.2, .8, .2, 1); }
 .sheet::backdrop { background: rgb(27 26 61 / .45); }
 @keyframes up { from { transform: translateY(100%); } }
 .sheet-in { padding: 10px var(--pad) calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
@@ -154,8 +155,6 @@ h3 { font-size: 16px; font-weight: 600; }
 .sheet section { display: grid; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
 .sheet section > .soft { justify-self: start; }
 .actions { display: flex; gap: 10px; }
-/* the save button stays in reach on small phones */
-.tall .actions { position: sticky; bottom: 0; background: var(--sheet); padding: 8px 0 calc(14px + env(safe-area-inset-bottom)); margin-bottom: calc(-18px - env(safe-area-inset-bottom)); }
 .tx-opts { display: flex; justify-content: space-between; gap: 20px; }
 .tx-opts .seg { gap: 16px; }
 .amount { font: 700 52px/1.1 var(--display); text-align: center; font-variant-numeric: lining-nums; }
@@ -198,5 +197,24 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .toast-wrap { position: fixed; inset: auto 0 calc(100px + env(safe-area-inset-bottom)); display: grid; place-items: center; pointer-events: none; z-index: 5; padding: 0 20px; }
 .toast { background: var(--ink); color: var(--paper); padding: 11px 18px; border-radius: 14px; font-weight: 600; animation: pop .18s; }
 @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
-@media (max-height: 740px) { .pad button { height: 44px; } .amount { font-size: 44px; } .cat-grid button { padding: 4px 0; gap: 2px; } .cat-grid .ic { width: 27px; height: 27px; } .cat-grid svg { width: 16px; height: 16px; } .tall .amount { font-size: 36px; } .tall .actions { padding-top: 4px; } .pad button { height: 38px; } .sheet-in { gap: 6px; } .pad button { height: 40px; } .sheet-head h2 { font-size: 19px; } }
+
+/* Entry sheet: keypad and save button always stay fully visible. Only the category grid gives way. */
+.entry { --disc: 40px; --key: 50px; --gap: 12px; }
+.entry .sheet-in { display: flex; flex-direction: column; gap: var(--gap); max-height: inherit; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.entry .sheet-in > * { flex: none; }
+.entry .sheet-in > .cat-grid { flex: 0 1 auto; min-height: 66px; overflow-y: auto; padding: 2px; margin: -2px; }
+.entry .cat-grid .ic { width: var(--disc); height: var(--disc); }
+.entry .cat-grid button { padding: 5px 0; gap: 3px; }
+.entry .pad button { height: var(--key); }
+.entry .note { flex-basis: 50px; width: 50px; }
+.amount-row { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; min-height: 56px; }
+.amount-row .amount { grid-column: 2; grid-row: 1; }
+.amount.long { font-size: 40px; } .amount.xlong { font-size: 31px; }
+.erase { grid-column: 3; grid-row: 1; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--track); touch-action: none; }
+.erase:active { background: var(--line); }
+.kb .entry .pad { display: none; }
+.kb .sheet-in { padding-bottom: 10px; }
+@media (max-height: 880px) { .entry { --disc: 34px; --key: 46px; --gap: 9px; } .entry .sheet-head { margin-bottom: -6px; } }
+@media (max-height: 740px) { .entry { --disc: 27px; --key: 40px; --gap: 5px; } .entry .cat-grid svg { width: 16px; height: 16px; } .entry .cat-grid button { padding: 3px 0; gap: 1px; } .entry .amount { font-size: 38px; } .entry .amount.xlong { font-size: 30px; } .entry .amount-row { min-height: 48px; } .entry .primary, .entry .danger { min-height: 46px; } }
+@media (max-width: 350px) { .entry .pill { padding: 0 10px; } }
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }
